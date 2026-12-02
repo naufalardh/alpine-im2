@@ -1,6 +1,6 @@
 #!/bin/sh
 # Started on tty1 by BusyBox init after OpenRC default runlevel finishes.
-# Launches lightweight CPU-rendered (pixman) labwc touch desktop as tablet.
+# Launches Raspberry Pi OS-style XFCE 4.20 desktop on labwc (CPU pixman) as tablet.
 set -eu
 
 # Wait up to 15s for orchard-ready and seatd socket.
@@ -15,26 +15,27 @@ mkdir -p /run/user/1000
 chown 1000:1000 /run/user/1000
 chmod 0700 /run/user/1000
 
-# Seed default touch desktop configs on first boot without overwriting user edits.
-for app in labwc waybar foot fuzzel; do
+# Seed default XFCE + labwc configs on first boot without overwriting user edits.
+for app in labwc xfce4; do
   if [ -d "/etc/im2/config/$app" ] && [ ! -e "/home/tablet/.config/$app" ]; then
     mkdir -p "/home/tablet/.config/$app"
     cp -a "/etc/im2/config/$app/." "/home/tablet/.config/$app/"
   fi
 done
-chown -R 1000:1000 /home/tablet/.config 2>/dev/null || true
+mkdir -p /home/tablet/Desktop /home/tablet/Documents /home/tablet/Downloads
+chown -R 1000:1000 /home/tablet/.config /home/tablet/Desktop /home/tablet/Documents /home/tablet/Downloads 2>/dev/null || true
 
 exec su -s /bin/sh tablet -c '
   export HOME=/home/tablet
   export USER=tablet
   export XDG_RUNTIME_DIR=/run/user/1000
   export XDG_SESSION_TYPE=wayland
-  export XDG_CURRENT_DESKTOP=labwc
+  export XDG_CURRENT_DESKTOP=XFCE
   export WLR_RENDERER=pixman
   export LIBGL_ALWAYS_SOFTWARE=1
   export LIBSEAT_BACKEND=seatd
-  export GDK_BACKEND=wayland
-  export QT_QPA_PLATFORM=wayland
+  export GDK_BACKEND=wayland,x11
+  export QT_QPA_PLATFORM="wayland;xcb"
   export MOZ_ENABLE_WAYLAND=1
   exec dbus-run-session -- /usr/bin/labwc >/run/user/1000/labwc.log 2>&1
 '

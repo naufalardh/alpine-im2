@@ -1,18 +1,22 @@
 #!/bin/sh
 set -eu
 
-# Ensure community repository is enabled for Wayland desktop packages.
+# Ensure community repository is enabled for XFCE + Wayland desktop packages.
 sed -i 's|^#\(https://.*community\)|\1|' /etc/apk/repositories
 
 apk add --no-cache \
   openrc python3 bash kmod util-linux e2fsprogs e2fsprogs-extra dosfstools \
   openssh-client-default merge-usr shadow openssl doas \
-  eudev eudev-openrc dbus dbus-openrc seatd seatd-openrc \
-  networkmanager networkmanager-openrc networkmanager-wifi networkmanager-tui wpa_supplicant \
-  labwc waybar fuzzel wvkbd foot wlr-randr \
+  eudev eudev-openrc dbus dbus-openrc dbus-x11 seatd seatd-openrc \
+  networkmanager networkmanager-openrc networkmanager-wifi networkmanager-cli networkmanager-tui wpa_supplicant wireless-regdb iw \
+  labwc xwayland wvkbd wlr-randr \
+  xfce4 xfce4-whiskermenu-plugin xfce4-power-manager xfce4-pulseaudio-plugin \
+  xfce4-screenshooter xfce4-taskmanager xfce4-notifyd \
+  thunar-archive-plugin gvfs mousepad ristretto file-roller \
+  network-manager-applet pavucontrol epiphany \
   mesa-dri-gallium mesa-egl mesa-gles libinput xkeyboard-config \
-  font-dejavu font-noto adwaita-icon-theme \
-  epiphany pipewire wireplumber pipewire-pulse
+  font-dejavu font-noto papirus-icon-theme greybird-themes adwaita-icon-theme \
+  pipewire wireplumber pipewire-pulse
 
 # OpenRC's fsck service (boot runlevel, build.py) checks /boot, the FAT
 # boot partition (fstab pass 2), which clears its dirty bit after an unclean
@@ -43,5 +47,5 @@ test "$(readlink /bin)" = usr/bin
 test "$(readlink /sbin)" = usr/sbin
 test -x /usr/sbin/resize2fs  # the install finish step grows the root
 test -x /usr/sbin/fsck -a -x /usr/sbin/fsck.vfat -a -e /etc/init.d/fsck  # the boot check of /boot
-test -x /usr/bin/labwc -a -x /usr/bin/waybar -a -x /usr/bin/foot -a -x /usr/bin/fuzzel
+test -x /usr/bin/labwc -a -x /usr/bin/xfce4-panel -a -x /usr/bin/xfdesktop -a -x /usr/bin/thunar
 test ! -e /usr/lib/systemd/systemd

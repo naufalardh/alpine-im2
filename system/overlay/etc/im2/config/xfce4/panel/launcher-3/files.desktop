@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=File Manager
+Comment=Browse files with Thunar
+Exec=thunar %F
+Icon=system-file-manager
+Categories=System;FileManager;

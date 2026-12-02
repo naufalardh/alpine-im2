@@ -1,27 +1,29 @@
 <?xml version="1.0"?>
 <labwc_config>
+  <core>
+    <decoration>server</decoration>
+    <gap>0</gap>
+  </core>
   <theme>
-    <name>Adwaita-dark</name>
     <cornerRadius>6</cornerRadius>
     <font name="DejaVu Sans" size="11" />
   </theme>
-  <windowRules>
-    <windowRule identifier="*">
-      <action name="Maximize" />
-    </windowRule>
-  </windowRules>
+  <windowSwitcher preview="yes" outlines="yes" />
   <keyboard>
     <default />
     <keybind key="W-Return">
-      <action name="Execute" command="foot" />
+      <action name="Execute" command="xfce4-terminal" />
     </keybind>
-    <keybind key="W-d">
-      <action name="Execute" command="fuzzel" />
+    <keybind key="W-e">
+      <action name="Execute" command="thunar" />
     </keybind>
     <keybind key="W-k">
       <action name="Execute" command="/usr/libexec/im2-toggle-kb" />
     </keybind>
     <keybind key="W-q">
+      <action name="Close" />
+    </keybind>
+    <keybind key="A-F4">
       <action name="Close" />
     </keybind>
   </keyboard>

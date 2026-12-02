@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=On-Screen Keyboard
+Comment=Toggle touch keyboard
+Exec=/usr/libexec/im2-toggle-kb
+Icon=input-keyboard
+Categories=Utility;Accessibility;

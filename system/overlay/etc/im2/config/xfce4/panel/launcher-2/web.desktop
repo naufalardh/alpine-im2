@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Web Browser
+Comment=Browse the web with Epiphany
+Exec=epiphany %U
+Icon=org.gnome.Epiphany
+Categories=Network;WebBrowser;
