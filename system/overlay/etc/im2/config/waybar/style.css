@@ -1,0 +1,37 @@
+* {
+  font-family: "DejaVu Sans", sans-serif;
+  font-size: 14px;
+  border: none;
+  border-radius: 0;
+}
+
+window#waybar {
+  background: #181825;
+  color: #cdd6f4;
+}
+
+#custom-apps, #custom-term, #custom-web, #custom-wifi,
+#custom-kb, #custom-sleep, #clock, #memory, #battery {
+  padding: 6px 12px;
+  margin: 3px 2px;
+  border-radius: 6px;
+  background: #313244;
+  color: #cdd6f4;
+}
+
+#custom-apps {
+  background: #89b4fa;
+  color: #11111b;
+  font-weight: bold;
+}
+
+#custom-kb {
+  background: #a6e3a1;
+  color: #11111b;
+  font-weight: bold;
+}
+
+#clock {
+  background: transparent;
+  font-weight: bold;
+}

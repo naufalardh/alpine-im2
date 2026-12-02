@@ -1,0 +1,9 @@
+#!/bin/sh
+# Toggle the Wayland on-screen touch keyboard (wvkbd).
+KB=$(command -v wvkbd-mobintl || command -v wvkbd || true)
+[ -n "$KB" ] || exit 0
+if pgrep -x "$(basename "$KB")" >/dev/null 2>&1; then
+  pkill -x "$(basename "$KB")"
+else
+  "$KB" -L 260 --bg 1e1e2e --fg 313244 --fg-sp 45475a --press 89b4fa --text cdd6f4 >/dev/null 2>&1 &
+fi

@@ -1,0 +1,159 @@
+name: Build Alpine Touch Desktop (iPad mini 2)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Optional release tag (default alpine-im2-YYYYMMDD-<shortsha>)
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    outputs:
+      orchard_tag: ${{ steps.orchard.outputs.tag }}
+      release_tag: ${{ steps.tag.outputs.tag }}
+      release_version: ${{ steps.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: orchard
+        run: |
+          tag=$(curl -fsSL --retry 4 --retry-all-errors --retry-delay 5 \
+            https://github.com/OrchardLinux/orchard/releases/download/nightly/latest.json |
+            python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])')
+          echo "orchard $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          short=$(git rev-parse --short=7 HEAD)
+          date=$(date -u +%Y%m%d)
+          tag=${INPUT_TAG:-alpine-im2-$date-$short}
+          version=${tag#v}
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  artwork:
+    needs: resolve
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: brew install imagemagick librsvg
+      - name: Generate Alpine boot artwork
+        run: |
+          python boot/generate-logo.py --output out/boot/alpine-logo.h
+          python boot/build-artwork.py --logo-header out/boot/alpine-logo.h --output out/boot/artwork
+          tar -C out -czf out/boot-inputs.tar.gz boot
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alpine-im2-boot-inputs
+          path: out/boot-inputs.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+
+  base:
+    needs: resolve
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      HARDWARE_TAG: ${{ needs.resolve.outputs.orchard_tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: sudo apt-get update && sudo apt-get install -y skopeo umoci
+      - run: bash ci/dependencies --tools-only
+      - name: Build Alpine arm64 touch desktop base
+        run: |
+          mkdir -p out/base
+          sudo "$PWD/.venv/bin/python" build_base.py --native --arch aarch64 --output out/base/base.tar.gz
+          tar -C out -czf out/alpine-base.tar.gz base
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alpine-im2-base
+          path: out/alpine-base.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+
+  release:
+    needs: [resolve, artwork, base]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    env:
+      HARDWARE_TAG: ${{ needs.resolve.outputs.orchard_tag }}
+      RELEASE_TAG: ${{ needs.resolve.outputs.release_tag }}
+      RELEASE_VERSION: ${{ needs.resolve.outputs.release_version }}
+      ORCHARD_BUILD_NATIVE: '1'
+      ORCHARD_BUILD_ENV_ID: ubuntu-24.04-arm-root-image
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: alpine-im2-*
+          path: out/downloads
+          merge-multiple: true
+      - run: bash ci/dependencies
+      - name: Assemble, audit, and stage alpine-im2 release
+        run: |
+          set -euo pipefail
+          . .venv/bin/activate
+          tar -xzf out/downloads/alpine-base.tar.gz -C out
+          tar -xzf out/downloads/boot-inputs.tar.gz -C out
+
+          tools=out/platforms/apple-4k/components
+          python pin_components.py --loader "$tools/quiet/m1n1.bin" --splash out/boot/artwork/splash \
+            --logo out/boot/artwork/logo.bin --pongo "$tools/quiet/pongo.bin" \
+            --busybox "$tools/boot/busybox" --dropbear "$tools/boot/dropbear" \
+            --dropbearkey "$tools/boot/dropbearkey" --wpa-supplicant "$tools/boot/wpa_supplicant" \
+            --wpa-cli "$tools/boot/wpa_cli" --iw "$tools/boot/iw" --output out/inputs
+
+          python build.py --base out/base/base.tar.gz --base-receipt out/base/base.tar.gz.json \
+            --inputs out/inputs/inputs.json --orchard-release "$HARDWARE_TAG" \
+            --platform apple-4k --orchard .orchard \
+            --version "$RELEASE_VERSION" --output out/release
+
+          python audit.py out/release --orchard .orchard
+          python -m orchard.manifests --verify-local out/release/index.toml
+
+          python -m orchard.image.publish --distro minimal-linux --tag "$RELEASE_TAG" \
+            --release-dir out/release --output out/publication
+
+          # Attach checkra1n 0.12.4 PongoOS + direct-Pongo orchard-im2 macOS binary for convenience.
+          curl -fsSL --retry 3 -o out/publication/pongo-0124.bin \
+            https://github.com/naufalardh/omarcy-a-im2/releases/download/im2-20261202-3a7051a/pongo-0124.bin
+          curl -fsSL --retry 3 -o out/publication/orchard-im2-macos-arm64 \
+            https://github.com/naufalardh/omarcy-a-im2/releases/download/im2-20261202-3a7051a/orchard-im2-macos-arm64
+          cp install-from-pongo.sh out/publication/install-from-pongo.sh
+
+          (cd out/publication && sha256sum ./* > ../SHA256SUMS && mv ../SHA256SUMS .)
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$RELEASE_TAG" out/publication/* \
+            --title "Alpine Touch Desktop (iPad mini 2) $RELEASE_TAG" \
+            --notes "Lightweight Alpine Linux 3.24 + Wayland touch desktop (labwc/pixman, waybar, wvkbd, fuzzel, foot, epiphany, NetworkManager, PipeWire, 1.8 GB zstd zram) using Orchard $HARDWARE_TAG apple-4k kernel & drivers."

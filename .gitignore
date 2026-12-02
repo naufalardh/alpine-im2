@@ -1,0 +1,10 @@
+out/
+.work/
+build/
+dist/
+.venv*/
+__pycache__/
+*.py[cod]
+.DS_Store
+orchard.local.toml
+.orchard/

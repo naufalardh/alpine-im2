@@ -1,0 +1,15 @@
+# Set 2x Retina scaling on the iPad mini 2 display (1536x2048 -> 768x1024 logical).
+for out in $(wlr-randr 2>/dev/null | awk '/^[^ ]/{print $1}'); do
+  wlr-randr --output "$out" --scale 2 >/dev/null 2>&1 || true
+done
+
+# Lightweight touch top bar
+waybar >/dev/null 2>&1 &
+
+# Audio stack (PipeWire)
+if command -v pipewire >/dev/null 2>&1; then
+  pipewire >/dev/null 2>&1 &
+  sleep 0.3
+  wireplumber >/dev/null 2>&1 &
+  pipewire-pulse >/dev/null 2>&1 &
+fi

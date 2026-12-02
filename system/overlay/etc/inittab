@@ -1,0 +1,10 @@
+# BusyBox PID 1 calls OpenRC. /dev, /proc, /sys and /run arrive from handoff.
+::sysinit:/bin/mkdir -p /run/openrc
+::sysinit:/sbin/openrc sysinit
+::sysinit:/sbin/openrc boot
+::wait:/sbin/openrc default
+tty1::respawn:/usr/libexec/im2-desktop-session
+tty2::respawn:/sbin/getty 38400 tty2
+# USB serial console of orchard's gadget (screen /dev/cu.usbmodem* on the host).
+ttyGS0::respawn:/sbin/getty -L 115200 ttyGS0 vt100
+::shutdown:/sbin/openrc shutdown
