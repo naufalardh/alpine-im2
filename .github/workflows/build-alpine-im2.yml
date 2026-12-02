@@ -140,6 +140,26 @@ jobs:
           python -m orchard.image.publish --distro minimal-linux --tag "$RELEASE_TAG" \
             --release-dir out/release --output out/publication
 
+          # Rewrite published URLs from OrchardLinux/minimal-linux to this fork repository.
+          python3 - <<'PY'
+          import hashlib, os, re
+          from pathlib import Path
+          repo = os.environ["GITHUB_REPOSITORY"]
+          old_p = "https://github.com/OrchardLinux/minimal-linux/releases/download/"
+          new_p = f"https://github.com/{repo}/releases/download/"
+          pub = Path("out/publication")
+          rel = pub / "release.toml"
+          old_b = rel.read_bytes()
+          old_h = hashlib.sha256(old_b).hexdigest()
+          new_b = old_b.decode().replace(old_p, new_p).encode()
+          new_h = hashlib.sha256(new_b).hexdigest()
+          rel.write_bytes(new_b)
+          idx = pub / "index.toml"
+          t = idx.read_text().replace(old_p, new_p).replace(old_h, new_h)
+          t = re.sub(rf'("?bytes"?\s*=\s*){len(old_b)}\b', rf'\g<1>{len(new_b)}', t)
+          idx.write_text(t)
+          PY
+
           # Attach checkra1n 0.12.4 PongoOS + direct-Pongo orchard-im2 macOS binary for convenience.
           curl -fsSL --retry 3 -o out/publication/pongo-0124.bin \
             https://github.com/naufalardh/omarcy-a-im2/releases/download/im2-20261202-3a7051a/pongo-0124.bin
