@@ -10,7 +10,7 @@ apk add --no-cache \
   eudev eudev-openrc dbus dbus-openrc dbus-x11 \
   networkmanager networkmanager-openrc networkmanager-wifi networkmanager-cli networkmanager-tui wpa_supplicant iw \
   xorg-server xf86-video-fbdev xf86-input-libinput xhost xrandr xauth setxkbmap \
-  xfce4 xfce4-whiskermenu-plugin xfce4-power-manager xfce4-pulseaudio-plugin \
+  xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-power-manager xfce4-pulseaudio-plugin \
   xfce4-screenshooter xfce4-taskmanager xfce4-notifyd \
   thunar-archive-plugin gvfs mousepad ristretto file-roller \
   network-manager-applet pavucontrol onboard epiphany \
