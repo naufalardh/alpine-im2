@@ -148,7 +148,7 @@ def root_archive(base, base_receipt, components, output, version, hardware, arch
                 member.mode, member.size = mode, len(data)
                 add(member, data)
             for service in ('orchard-platform', 'orchard-usb', 'orchard-ssh', 'orchard-buttons',
-                            'orchard-splash', 'orchard-ready', 'dbus', 'seatd', 'networkmanager'):
+                            'orchard-splash', 'orchard-ready', 'dbus', 'networkmanager'):
                 name = 'etc/runlevels/default/' + service
                 parents(name)
                 member = tarfile.TarInfo(name)

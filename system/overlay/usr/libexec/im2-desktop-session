@@ -1,41 +1,59 @@
 #!/bin/sh
 # Started on tty1 by BusyBox init after OpenRC default runlevel finishes.
-# Launches Raspberry Pi OS-style XFCE 4.20 desktop on labwc (CPU pixman) as tablet.
+# Starts Xorg (modesetting + ShadowFB on /dev/dri/card0) and native XFCE 4.20 as tablet.
 set -eu
 
-# Wait up to 15s for orchard-ready and seatd socket.
+# Wait up to 15s for orchard-ready and /dev/dri/card0.
 i=0
 while [ "$i" -lt 30 ]; do
-  [ -S /run/seatd.sock ] && [ -e /run/orchard-ready ] && break
+  [ -e /dev/dri/card0 ] && [ -e /run/orchard-ready ] && break
   sleep 0.5
   i=$((i + 1))
 done
 
-mkdir -p /run/user/1000
+mkdir -p /run/user/1000 /tmp/.X11-unix
+chmod 1777 /tmp/.X11-unix
 chown 1000:1000 /run/user/1000
 chmod 0700 /run/user/1000
 
-# Seed default XFCE + labwc configs on first boot without overwriting user edits.
-for app in labwc xfce4; do
-  if [ -d "/etc/im2/config/$app" ] && [ ! -e "/home/tablet/.config/$app" ]; then
-    mkdir -p "/home/tablet/.config/$app"
-    cp -a "/etc/im2/config/$app/." "/home/tablet/.config/$app/"
-  fi
-done
+# Seed default XFCE configs on first boot without overwriting user edits.
+if [ -d /etc/im2/config/xfce4 ] && [ ! -e /home/tablet/.config/xfce4 ]; then
+  mkdir -p /home/tablet/.config/xfce4
+  cp -a /etc/im2/config/xfce4/. /home/tablet/.config/xfce4/
+fi
 mkdir -p /home/tablet/Desktop /home/tablet/Documents /home/tablet/Downloads
 chown -R 1000:1000 /home/tablet/.config /home/tablet/Desktop /home/tablet/Documents /home/tablet/Downloads 2>/dev/null || true
 
-exec su -s /bin/sh tablet -c '
+# Start Xorg as root on vt1 (no setuid needed, direct access to /dev/dri/card0 and libinput).
+/usr/bin/Xorg :0 vt1 -nolisten tcp -keeptty -noreset >/run/xorg.log 2>&1 &
+XORG_PID=$!
+
+cleanup() {
+  kill "$XORG_PID" 2>/dev/null || true
+}
+trap cleanup EXIT INT TERM
+
+i=0
+while [ "$i" -lt 40 ]; do
+  [ -S /tmp/.X11-unix/X0 ] && break
+  sleep 0.25
+  i=$((i + 1))
+done
+
+DISPLAY=:0 /usr/bin/xhost +SI:localuser:tablet >/dev/null 2>&1 || true
+
+su -s /bin/sh tablet -c '
   export HOME=/home/tablet
   export USER=tablet
+  export DISPLAY=:0
   export XDG_RUNTIME_DIR=/run/user/1000
-  export XDG_SESSION_TYPE=wayland
+  export XDG_SESSION_TYPE=x11
   export XDG_CURRENT_DESKTOP=XFCE
-  export WLR_RENDERER=pixman
+  export GDK_BACKEND=x11
+  export QT_SCALE_FACTOR=2
   export LIBGL_ALWAYS_SOFTWARE=1
-  export LIBSEAT_BACKEND=seatd
-  export GDK_BACKEND=wayland,x11
-  export QT_QPA_PLATFORM="wayland;xcb"
-  export MOZ_ENABLE_WAYLAND=1
-  exec dbus-run-session -- /usr/bin/labwc >/run/user/1000/labwc.log 2>&1
+  pipewire >/dev/null 2>&1 &
+  wireplumber >/dev/null 2>&1 &
+  pipewire-pulse >/dev/null 2>&1 &
+  exec dbus-run-session -- /usr/bin/startxfce4 >/run/user/1000/xfce4.log 2>&1
 '

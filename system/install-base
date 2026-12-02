@@ -1,19 +1,19 @@
 #!/bin/sh
 set -eu
 
-# Ensure community repository is enabled for XFCE + Wayland desktop packages.
+# Ensure community repository is enabled for XFCE + Xorg desktop packages.
 sed -i 's|^#\(https://.*community\)|\1|' /etc/apk/repositories
 
 apk add --no-cache \
   openrc python3 bash kmod util-linux e2fsprogs e2fsprogs-extra dosfstools \
   openssh-client-default merge-usr shadow openssl doas \
-  eudev eudev-openrc dbus dbus-openrc dbus-x11 seatd seatd-openrc \
+  eudev eudev-openrc dbus dbus-openrc dbus-x11 \
   networkmanager networkmanager-openrc networkmanager-wifi networkmanager-cli networkmanager-tui wpa_supplicant iw \
-  labwc xwayland wvkbd wlr-randr \
+  xorg-server xf86-video-fbdev xf86-input-libinput xhost xrandr xauth setxkbmap \
   xfce4 xfce4-whiskermenu-plugin xfce4-power-manager xfce4-pulseaudio-plugin \
   xfce4-screenshooter xfce4-taskmanager xfce4-notifyd \
   thunar-archive-plugin gvfs mousepad ristretto file-roller \
-  network-manager-applet pavucontrol epiphany \
+  network-manager-applet pavucontrol onboard epiphany \
   mesa-dri-gallium mesa-egl mesa-gles libinput xkeyboard-config \
   font-dejavu font-noto papirus-icon-theme greybird-themes adwaita-icon-theme \
   pipewire wireplumber pipewire-pulse
@@ -27,7 +27,7 @@ printf '\n# Keep booting when errors remain: USB serial and SSH stay reachable.\
 
 # The one regular user; orchard's installer sets its password (chpasswd).
 useradd --create-home --uid 1000 --user-group --shell /bin/bash tablet
-for grp in wheel video input audio seat netdev plugdev; do
+for grp in wheel video input audio netdev plugdev; do
   if grep -q "^${grp}:" /etc/group; then
     usermod -aG "$grp" tablet
   fi
@@ -47,5 +47,5 @@ test "$(readlink /bin)" = usr/bin
 test "$(readlink /sbin)" = usr/sbin
 test -x /usr/sbin/resize2fs  # the install finish step grows the root
 test -x /usr/sbin/fsck -a -x /usr/sbin/fsck.vfat -a -e /etc/init.d/fsck  # the boot check of /boot
-test -x /usr/bin/labwc -a -x /usr/bin/xfce4-panel -a -x /usr/bin/xfdesktop -a -x /usr/bin/thunar
+test -x /usr/bin/Xorg -a -x /usr/bin/startxfce4 -a -x /usr/bin/xfce4-panel -a -x /usr/bin/xfdesktop -a -x /usr/bin/thunar
 test ! -e /usr/lib/systemd/systemd
