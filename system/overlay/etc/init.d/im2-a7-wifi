@@ -1,0 +1,18 @@
+#!/sbin/openrc-run
+description="Start Apple A7 HSIC Wi-Fi radio and wpa_supplicant D-Bus daemon"
+depend() {
+    after udev-settle dbus
+    before networkmanager
+}
+start() {
+    if [ -x /usr/lib/orchard/a7-wifi-start ]; then
+        ebegin "Starting Apple A7 Wi-Fi radio"
+        /usr/lib/orchard/a7-wifi-start
+        eend $?
+    fi
+    if ! pgrep -x wpa_supplicant >/dev/null 2>&1; then
+        ebegin "Starting wpa_supplicant (D-Bus)"
+        /usr/sbin/wpa_supplicant -u -B -s
+        eend $?
+    fi
+}
